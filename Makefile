@@ -1,6 +1,7 @@
 .PHONY: build run install test check demo dist
 
-VERSION ?= 0.1.0-dev
+# From the last tag, e.g. 0.1.0, or 0.1.0-3-gabc1234 three commits later.
+VERSION ?= $(or $(patsubst v%,%,$(shell git describe --tags --dirty 2>/dev/null)),dev)
 PREFIX  ?= $(HOME)/.local
 BINDIR  ?= $(PREFIX)/bin
 LDFLAGS := -s -w -X github.com/openapi/openapi-alex/cmd.version=$(VERSION)
@@ -12,10 +13,12 @@ build:
 run: build
 	./alex
 
+# Alex from these sources, in ~/.local/bin (or make install PREFIX=/usr/local).
 install: build
 	install -d $(BINDIR)
-	install -m 0755 alex $(BINDIR)/alex
-	@echo "installed $(BINDIR)/alex"
+	install -m 0755 alex $(BINDIR)/.alex.new
+	mv -f $(BINDIR)/.alex.new $(BINDIR)/alex
+	@echo "installed $$($(BINDIR)/alex --version) in $(BINDIR)"
 
 # -count=1: the terminal tests build alex themselves, which the test cache
 # does not see.
