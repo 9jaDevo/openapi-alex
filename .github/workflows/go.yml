@@ -1,0 +1,31 @@
+name: build
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-go@v5
+      with:
+        go-version-file: go.mod
+    - name: Install tmux, for the terminal tests
+      run: sudo apt-get update -q && sudo apt-get install -yq tmux
+    - name: Check formatting, vet and test
+      run: make check
+    - name: Build every platform
+      run: make -j4 dist
+    - name: Install from the files just built
+      run: |
+        python3 -m http.server --directory dist 18300 &
+        sleep 1
+        ALEX_DOWNLOAD_URL=http://127.0.0.1:18300 bash dist/install.sh
+        ~/.local/bin/alex --version
