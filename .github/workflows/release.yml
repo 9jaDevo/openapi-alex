@@ -1,0 +1,39 @@
+# git tag v0.1.0 && git push origin v0.1.0
+name: release
+
+on:
+  push:
+    tags: [ "v*" ]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-go@v5
+      with:
+        go-version-file: go.mod
+    - name: Install tmux, for the terminal tests
+      run: sudo apt-get update -q && sudo apt-get install -yq tmux
+    - name: Check
+      run: make check
+    - name: Build
+      run: make -j4 dist VERSION="${GITHUB_REF_NAME#v}"
+    # Not marked as a pre-release: releases/latest, which install.sh uses,
+    # skips those.
+    - name: Publish
+      env:
+        GH_TOKEN: ${{ github.token }}
+        NOTES: |
+          Install or update, on Linux and macOS:
+
+          ```bash
+          curl -fsSL https://github.com/openapi/openapi-alex/releases/latest/download/install.sh | bash
+          ```
+      run: |
+        gh release create "$GITHUB_REF_NAME" --verify-tag --latest --generate-notes \
+          --title "Alex $GITHUB_REF_NAME (beta)" --notes "$NOTES" \
+          dist/alex-*.tar.gz dist/alex-*.zip dist/install.sh dist/SHA256SUMS
